@@ -132,9 +132,8 @@ function call(fn,...args){
 }
 const errText=e=>!navigator.onLine||/network|failed to fetch/i.test(String(e&&e.message))?'אין חיבור לאינטרנט':/\bPIN\b/.test(String(e&&e.message))?'הקוד לא נכון':String(e&&e.message||e);
 
-/* Same storage key as the app, so a phone already logged in to the app opens straight in. */
-let PIN=ls.get('veg.pin',null);
-const RANGES=[['day','היום'],['week','שבוע'],['month','חודש'],['all','הכל']];
+/* Opens without a login code: the server only hands out sales lines, no customer details. */
+const RANGES=[['day','היום'],['week','שבועי'],['month','חודשי'],['all','הכל']];
 const savedRange=ls.get('veg.dash.range','week');
 let S={range:RANGES.some(r=>r[0]===savedRange)?savedRange:'week',offset:0,rows:null,loading:false,err:'',updated:null,showAll:false};
 const app=document.getElementById('app');
@@ -162,8 +161,8 @@ function load(){
   // Fetch the period plus the one before it, for the comparison.
   if(S.range!=='all'){const p=periodOf(S.range,S.offset), q=periodOf(S.range,S.offset-1); from=q.from; to=p.to<t?p.to:t}
   S.loading=true; render();
-  call('getStats',PIN,from,to).then(d=>{S.rows=d.rows;S.err='';S.updated=new Date();S.loading=false;render()})
-    .catch(e=>{S.loading=false;if(/\bPIN\b/.test(String(e.message))){PIN=null;ls.del('veg.pin');S.err='הקוד השתנה. מקלידים את הקוד החדש'}else S.err=errText(e);render()});
+  call('pubStats',from,to).then(d=>{S.rows=d.rows;S.err='';S.updated=new Date();S.loading=false;render()})
+    .catch(e=>{S.loading=false;S.err=errText(e);render()});
 }
 
 /* ---------- numbers ---------- */
@@ -276,15 +275,6 @@ function navBar(){
     <button data-a="next" aria-label="התקופה הבאה" ${S.offset>=0?'disabled':''}>‹</button></div>`;
 }
 function render(){
-  if(!PIN){
-    app.innerHTML=`<div class="login"><div class="mark">${ic('leaf',32)}</div><div class="ttl">דשבורד</div><div class="sub">מקלידים את קוד החנות</div>
-      <form id="lf"><input id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="קוד החנות"><div class="err" id="lerr">${esc(S.err)}</div><button>כניסה</button></form></div>`;
-    document.getElementById('lf').onsubmit=e=>{e.preventDefault();const v=document.getElementById('pin').value.trim();
-      if(!/^\d{4}$/.test(v)){document.getElementById('lerr').textContent='4 ספרות';return}
-      PIN=v;S.err='';call('getStats',PIN,todayKey(),todayKey()).then(()=>{ls.set('veg.pin',PIN);load()}).catch(e=>{PIN=null;S.err=errText(e);render()})};
-    setTimeout(()=>{const i=document.getElementById('pin');if(i)i.focus()},50);
-    return;
-  }
   const head=`<div class="top"><div style="flex:1;min-width:0"><div class="ttl">דשבורד</div><div class="sub">${S.updated?`עודכן ${S.updated.getHours()}:${pad(S.updated.getMinutes())}`:'טוען…'}</div></div>
     <button class="ibtn ${S.loading?'spin':''}" data-a="refresh" aria-label="רענון">${ic('sync')}</button></div>
     <div class="chips" role="tablist">${RANGES.map(r=>`<button class="chip ${S.range===r[0]?'on':''}" data-a="range" data-v="${r[0]}" role="tab" aria-selected="${S.range===r[0]}">${r[1]}</button>`).join('')}</div>${navBar()}`;
@@ -337,8 +327,8 @@ app.addEventListener('click',e=>{
   if(a.dataset.a==='refresh'){tipEl=null;load()}
   if(a.dataset.a==='toggleAll'){S.showAll=!S.showAll;tipEl=null;render()}
 });
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&PIN&&S.rows)load()});
-if(PIN) load(); else render();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.rows)load()});
+load();
 </script>
 </body>
 </html>
