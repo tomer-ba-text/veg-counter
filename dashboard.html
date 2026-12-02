@@ -41,6 +41,12 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .chips{display:flex;gap:8px;flex-wrap:wrap;padding:0 2px 14px}
 .chip{padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-weight:600}
 .chip.on{border-color:var(--leaf);background:var(--leaf-soft);color:var(--leaf)}
+.pnav{display:flex;align-items:center;gap:10px;margin:-4px 2px 14px}
+.pnav button{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:22px;line-height:1;color:var(--ink);flex:none}
+.pnav button:disabled{opacity:.35;cursor:default}
+.pnav .lbl{flex:1;text-align:center;min-width:0}
+.pnav .lbl b{display:block;font-size:17px}
+.pnav .lbl span{font-size:13px;color:var(--ink-2);font-variant-numeric:tabular-nums}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
 @media (min-width:760px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;min-width:0}
@@ -128,16 +134,35 @@ const errText=e=>!navigator.onLine||/network|failed to fetch/i.test(String(e&&e.
 
 /* Same storage key as the app, so a phone already logged in to the app opens straight in. */
 let PIN=ls.get('veg.pin',null);
-const RANGES=[['today','היום',1],['7','7 ימים',7],['30','30 יום',30],['all','הכל',0]];
-let S={range:ls.get('veg.dash.range','7'),rows:null,loading:false,err:'',updated:null,showAll:false};
+const RANGES=[['day','היום'],['week','שבוע'],['month','חודש'],['all','הכל']];
+const savedRange=ls.get('veg.dash.range','week');
+let S={range:RANGES.some(r=>r[0]===savedRange)?savedRange:'week',offset:0,rows:null,loading:false,err:'',updated:null,showAll:false};
 const app=document.getElementById('app');
+const MONTHS=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
+const todayKey=()=>dayKey(new Date());
+const between=(a,b)=>Math.round((parseDay(b)-parseDay(a))/864e5);
+
+// Calendar periods: a week runs Sunday to Saturday, a month from the 1st to its last day.
+function periodOf(kind,off){
+  const t=todayKey();
+  if(kind==='day'){const d=addDays(t,off);return {from:d,to:d}}
+  if(kind==='week'){const b=addDays(t,7*off);const s=addDays(b,-parseDay(b).getDay());return {from:s,to:addDays(s,6)}}
+  const d=parseDay(t);
+  return {from:dayKey(new Date(d.getFullYear(),d.getMonth()+off,1)),to:dayKey(new Date(d.getFullYear(),d.getMonth()+off+1,0))};
+}
+function periodName(kind,off,p){
+  if(kind==='day') return off===0?'היום':off===-1?'אתמול':`יום ${WD_LONG[parseDay(p.from).getDay()]} ${dm(p.from)}`;
+  if(kind==='week') return off===0?'השבוע':off===-1?'שבוע שעבר':`שבוע ${dm(p.from)}`;
+  const d=parseDay(p.from); return off===0?'החודש':`${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+}
+const VS={day:'מהיום הקודם',week:'מהשבוע הקודם',month:'מהחודש הקודם'};
 
 function load(){
-  const r=RANGES.find(x=>x[0]===S.range)||RANGES[1], today=dayKey(new Date()), n=r[2];
+  const t=todayKey(); let from='', to=t;
   // Fetch the period plus the one before it, for the comparison.
-  const from=n?addDays(today,-(2*n-1)):'';
+  if(S.range!=='all'){const p=periodOf(S.range,S.offset), q=periodOf(S.range,S.offset-1); from=q.from; to=p.to<t?p.to:t}
   S.loading=true; render();
-  call('getStats',PIN,from,today).then(d=>{S.rows=d.rows;S.err='';S.updated=new Date();S.loading=false;render()})
+  call('getStats',PIN,from,to).then(d=>{S.rows=d.rows;S.err='';S.updated=new Date();S.loading=false;render()})
     .catch(e=>{S.loading=false;if(/\bPIN\b/.test(String(e.message))){PIN=null;ls.del('veg.pin');S.err='הקוד השתנה. מקלידים את הקוד החדש'}else S.err=errText(e);render()});
 }
 
@@ -149,17 +174,20 @@ function summarize(rows){
   return {rev,pkRev,orders:os,count:os.length,pkCount:os.filter(o=>o.pk).length};
 }
 function periods(){
-  const r=RANGES.find(x=>x[0]===S.range), today=dayKey(new Date()), n=r[2], rows=S.rows||[];
-  if(!n){const days=[...new Set(rows.map(x=>x[0]))].sort();return {cur:rows,prev:null,from:days[0]||today,to:today,n:0}}
-  const from=addDays(today,-(n-1)), pFrom=addDays(today,-(2*n-1)), pTo=addDays(today,-n);
-  return {cur:rows.filter(x=>x[0]>=from),prev:rows.filter(x=>x[0]>=pFrom&&x[0]<=pTo),from,to:today,n};
+  const t=todayKey(), rows=S.rows||[];
+  if(S.range==='all'){const days=[...new Set(rows.map(x=>x[0]))].sort();return {kind:'all',cur:rows,prev:null,from:days[0]||t,to:t,end:t,name:'הכל'}}
+  const p=periodOf(S.range,S.offset), q=periodOf(S.range,S.offset-1), end=p.to<t?p.to:t;
+  // Mid-period, compare with the same number of days at the start of the previous period.
+  let qEnd=q.to; if(end<p.to){const e=addDays(q.from,between(p.from,end)); qEnd=e<q.to?e:q.to}
+  return {kind:S.range,cur:rows.filter(x=>x[0]>=p.from&&x[0]<=end),prev:rows.filter(x=>x[0]>=q.from&&x[0]<=qEnd),
+    from:p.from,to:p.to,end,partial:end<p.to,name:periodName(S.range,S.offset,p)};
 }
-const delta=(c,p)=>{
+const delta=(c,p,vs)=>{
   if(p==null) return '';
   if(!p) return c?'<div class="d flat">אין נתונים להשוואה</div>':'';
-  const ch=(c-p)/p*100, r=Math.round(ch);
-  if(!r) return '<div class="d flat">ללא שינוי מהתקופה הקודמת</div>';
-  return `<div class="d ${r>0?'up':'down'}">${ic(r>0?'up':'down',13)} ${Math.abs(r)}% מהתקופה הקודמת</div>`;
+  const r=Math.round((c-p)/p*100);
+  if(!r) return `<div class="d flat">ללא שינוי ${vs}</div>`;
+  return `<div class="d ${r>0?'up':'down'}">${ic(r>0?'up':'down',13)} ${Math.abs(r)}% ${vs}</div>`;
 };
 
 /* ---------- charts ---------- */
@@ -177,22 +205,28 @@ function vbars(points,fmt){
 }
 
 function revenueChart(cur,P){
-  if(P.n===1){
-    const by={}; summarize(cur).orders.forEach(o=>{const h=+o.time.slice(0,2);by[h]=by[h]||{rev:0,n:0};by[h].rev+=o.total;by[h].n++});
+  const os=summarize(cur).orders;
+  if(P.kind==='day'){
+    const by={}; os.forEach(o=>{const h=+o.time.slice(0,2);by[h]=by[h]||{rev:0,n:0};by[h].rev+=o.total;by[h].n++});
     const hs=Object.keys(by).map(Number); if(!hs.length) return {title:'הכנסות לפי שעה',body:vbars([],money)};
     const pts=[];for(let h=Math.min(...hs);h<=Math.max(...hs);h++){const b=by[h]||{rev:0,n:0};pts.push({label:h+':00',value:b.rev,tip:`<b>${h}:00-${h+1}:00</b><br>${money(b.rev)} · ${b.n} מכירות`})}
     return {title:'הכנסות לפי שעה',body:vbars(pts,money)};
   }
-  const byDay={}; summarize(cur).orders.forEach(o=>{byDay[o.day]=byDay[o.day]||{rev:0,n:0};byDay[o.day].rev+=o.total;byDay[o.day].n++});
-  const days=[];for(let d=P.from;d<=P.to;d=addDays(d,1))days.push(d);
-  if(days.length>45){
-    // Long ranges read better by week (starting Sunday).
-    const wk={};days.forEach(d=>{const s=addDays(d,-parseDay(d).getDay());const b=byDay[d]||{rev:0,n:0};wk[s]=wk[s]||{rev:0,n:0};wk[s].rev+=b.rev;wk[s].n+=b.n});
-    const pts=Object.keys(wk).sort().map(s=>({label:dm(s),value:wk[s].rev,tip:`<b>שבוע מ-${dm(s)}</b><br>${money(wk[s].rev)} · ${wk[s].n} מכירות`}));
-    return {title:'הכנסות לפי שבוע',body:vbars(pts,money)};
+  const byDay={}; os.forEach(o=>{byDay[o.day]=byDay[o.day]||{rev:0,n:0};byDay[o.day].rev+=o.total;byDay[o.day].n++});
+  const tipDay=d=>{const b=byDay[d]||{rev:0,n:0};return `<b>יום ${WD_LONG[parseDay(d).getDay()]} ${dm(d)}</b><br>${money(b.rev)} · ${b.n} מכירות`};
+  if(P.kind==='week'||P.kind==='month'){
+    // The whole calendar period, days still ahead stay empty.
+    const pts=[];for(let d=P.from;d<=P.to;d=addDays(d,1))pts.push({label:P.kind==='week'?WD[parseDay(d).getDay()]:String(parseDay(d).getDate()),value:(byDay[d]||{rev:0}).rev,tip:tipDay(d)});
+    return {title:'הכנסות לפי יום',body:vbars(pts,money)};
   }
-  const pts=days.map(d=>{const b=byDay[d]||{rev:0,n:0},wd=parseDay(d).getDay();return {label:days.length<=7?WD[wd]:dm(d),value:b.rev,tip:`<b>יום ${WD_LONG[wd]} ${dm(d)}</b><br>${money(b.rev)} · ${b.n} מכירות`}});
-  return {title:'הכנסות לפי יום',body:vbars(pts,money)};
+  // All time: calendar weeks (Sunday to Saturday), or calendar months once that gets long.
+  const span=between(P.from,P.end);
+  const bucket=span<=120?d=>addDays(d,-parseDay(d).getDay()):d=>d.slice(0,7)+'-01';
+  const bk={};for(let d=P.from;d<=P.end;d=addDays(d,1)){const k=bucket(d),b=byDay[d]||{rev:0,n:0};bk[k]=bk[k]||{rev:0,n:0};bk[k].rev+=b.rev;bk[k].n+=b.n}
+  const weekly=span<=120;
+  const pts=Object.keys(bk).sort().map(k=>({label:weekly?dm(k):MONTHS[parseDay(k).getMonth()].slice(0,3),value:bk[k].rev,
+    tip:`<b>${weekly?`שבוע ${dm(k)} עד ${dm(addDays(k,6))}`:`${MONTHS[parseDay(k).getMonth()]} ${parseDay(k).getFullYear()}`}</b><br>${money(bk[k].rev)} · ${bk[k].n} מכירות`}));
+  return {title:weekly?'הכנסות לפי שבוע':'הכנסות לפי חודש',body:vbars(pts,money)};
 }
 
 function topProducts(cur){
@@ -209,8 +243,8 @@ function topProducts(cur){
 function weekdays(cur,P){
   const sums=Array(7).fill(0), cnt=Array(7).fill(0);
   summarize(cur).orders.forEach(o=>{const w=parseDay(o.day).getDay();sums[w]+=o.total;cnt[w]++});
-  // Average per calendar day of that weekday in the range, so long ranges stay comparable.
-  const occ=Array(7).fill(0);for(let d=P.from;d<=P.to;d=addDays(d,1))occ[parseDay(d).getDay()]++;
+  // Average per calendar day of that weekday that already happened, so long ranges stay comparable.
+  const occ=Array(7).fill(0);for(let d=P.from;d<=P.end;d=addDays(d,1))occ[parseDay(d).getDay()]++;
   const avg=sums.map((s,i)=>occ[i]?s/occ[i]:0);
   const pts=avg.map((v,i)=>({label:WD[i],value:v,tip:`<b>יום ${WD_LONG[i]}</b><br>${occ[i]>1?'ממוצע ':''}${money(v)} · ${cnt[i]} מכירות${occ[i]>1?` ב-${occ[i]} ימים`:''}`}));
   return vbars(pts,money);
@@ -233,40 +267,47 @@ function split(sum){
 }
 
 /* ---------- page ---------- */
+function navBar(){
+  if(S.range==='all') return '';
+  const p=periodOf(S.range,S.offset), name=periodName(S.range,S.offset,p);
+  const dates=S.range==='day'?dm(p.from):`${dm(p.from)} עד ${dm(p.to)}`;
+  return `<div class="pnav"><button data-a="prev" aria-label="התקופה הקודמת">›</button>
+    <div class="lbl"><b>${esc(name)}</b><span>${dates}</span></div>
+    <button data-a="next" aria-label="התקופה הבאה" ${S.offset>=0?'disabled':''}>‹</button></div>`;
+}
 function render(){
   if(!PIN){
     app.innerHTML=`<div class="login"><div class="mark">${ic('leaf',32)}</div><div class="ttl">דשבורד</div><div class="sub">מקלידים את קוד החנות</div>
       <form id="lf"><input id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="קוד החנות"><div class="err" id="lerr">${esc(S.err)}</div><button>כניסה</button></form></div>`;
     document.getElementById('lf').onsubmit=e=>{e.preventDefault();const v=document.getElementById('pin').value.trim();
       if(!/^\d{4}$/.test(v)){document.getElementById('lerr').textContent='4 ספרות';return}
-      PIN=v;S.err='';call('getStats',PIN,dayKey(new Date()),dayKey(new Date())).then(()=>{ls.set('veg.pin',PIN);load()}).catch(e=>{PIN=null;S.err=errText(e);render()})};
+      PIN=v;S.err='';call('getStats',PIN,todayKey(),todayKey()).then(()=>{ls.set('veg.pin',PIN);load()}).catch(e=>{PIN=null;S.err=errText(e);render()})};
     setTimeout(()=>{const i=document.getElementById('pin');if(i)i.focus()},50);
     return;
   }
   const head=`<div class="top"><div style="flex:1;min-width:0"><div class="ttl">דשבורד</div><div class="sub">${S.updated?`עודכן ${S.updated.getHours()}:${pad(S.updated.getMinutes())}`:'טוען…'}</div></div>
     <button class="ibtn ${S.loading?'spin':''}" data-a="refresh" aria-label="רענון">${ic('sync')}</button></div>
-    <div class="chips" role="tablist">${RANGES.map(r=>`<button class="chip ${S.range===r[0]?'on':''}" data-a="range" data-v="${r[0]}" role="tab" aria-selected="${S.range===r[0]}">${r[1]}</button>`).join('')}</div>`;
+    <div class="chips" role="tablist">${RANGES.map(r=>`<button class="chip ${S.range===r[0]?'on':''}" data-a="range" data-v="${r[0]}" role="tab" aria-selected="${S.range===r[0]}">${r[1]}</button>`).join('')}</div>${navBar()}`;
   if(S.err&&!S.rows){app.innerHTML=head+`<div class="card"><div class="empty">${esc(S.err)}</div></div>`;return}
   if(!S.rows){app.innerHTML=head+`<div class="card"><div class="empty">טוען נתונים מהגיליון…</div></div>`;return}
-  const P=periods(), cur=summarize(P.cur), prev=P.prev?summarize(P.prev):null;
-  const top=topProducts(P.cur), firstTop=(()=>{const by={};P.cur.forEach(r=>{by[r[3]]=(by[r[3]]||0)+r[6]});const k=Object.keys(by).sort((a,b)=>by[b]-by[a])[0];return k})();
+  const P=periods(), cur=summarize(P.cur), prev=P.prev?summarize(P.prev):null, vs=VS[P.kind];
+  const top=topProducts(P.cur), firstTop=(()=>{const by={};P.cur.forEach(r=>{by[r[3]]=(by[r[3]]||0)+r[6]});return Object.keys(by).sort((a,b)=>by[b]-by[a])[0]})();
   const rc=revenueChart(P.cur,P);
-  const span=P.n===1?'היום':P.n?`${dm(P.from)} עד ${dm(P.to)}`:`מ-${dm(P.from)}`;
   app.innerHTML=head+`
   <div class="kpis">
-    <div class="kpi"><div class="k">הכנסות · ${span}</div><div class="v">${money(cur.rev)}</div>${prev?delta(cur.rev,prev.rev):''}</div>
-    <div class="kpi"><div class="k">מכירות</div><div class="v">${nf0.format(cur.count)}</div>${prev?delta(cur.count,prev.count):''}</div>
-    <div class="kpi"><div class="k">ממוצע למכירה</div><div class="v">${cur.count?money(cur.rev/cur.count):'—'}</div>${prev&&prev.count&&cur.count?delta(cur.rev/cur.count,prev.rev/prev.count):''}</div>
+    <div class="kpi"><div class="k">הכנסות · ${esc(P.name)}</div><div class="v">${money(cur.rev)}</div>${prev?delta(cur.rev,prev.rev,vs):''}</div>
+    <div class="kpi"><div class="k">מכירות</div><div class="v">${nf0.format(cur.count)}</div>${prev?delta(cur.count,prev.count,vs):''}</div>
+    <div class="kpi"><div class="k">ממוצע למכירה</div><div class="v">${cur.count?money(cur.rev/cur.count):'—'}</div>${prev&&prev.count&&cur.count?delta(cur.rev/cur.count,prev.rev/prev.count,vs):''}</div>
     <div class="kpi"><div class="k">הכי נמכר (בכסף)</div><div class="v small">${firstTop?esc(firstTop):'—'}</div></div>
   </div>
   <div class="grid">
     <div class="card wide"><h2>${rc.title}</h2><p class="note">נוגעים בעמודה כדי לראות את הסכום.</p>${rc.body}</div>
     <div class="card wide"><h2>מה נמכר הכי הרבה</h2><p class="note">מסודר לפי הכנסות. ליד כל ירק כמה יצא ממנו.</p>${top}</div>
-    <div class="card"><h2>ימים עמוסים</h2><p class="note">${P.n&&P.n<=7?'הכנסות בכל יום בשבוע':'ממוצע הכנסות ליום, לפי יום בשבוע'}</p>${weekdays(P.cur,P)}</div>
+    <div class="card"><h2>ימים עמוסים</h2><p class="note">${P.kind==='week'?'הכנסות בכל יום בשבוע':'ממוצע הכנסות ליום, לפי יום בשבוע'}</p>${weekdays(P.cur,P)}</div>
     <div class="card"><h2>שעות עמוסות</h2><p class="note">מספר המכירות בכל שעה</p>${hours(P.cur)}</div>
     <div class="card wide"><h2>קופה מול איסוף</h2><p class="note">מאיפה הגיעה ההכנסה</p>${split(cur)}</div>
   </div>
-  <div class="foot">הנתונים חיים מהגיליון. השוואה מול ${P.n?`${P.n===1?'אתמול':`${P.n} הימים שלפני`}`:'—'}.</div>`;
+  <div class="foot">הנתונים חיים מהגיליון.${P.partial?' באמצע תקופה, ההשוואה היא מול אותו מספר ימים מתחילת התקופה הקודמת.':''}</div>`;
 }
 
 /* tooltip: one floating label for every bar, works with hover and with a tap */
@@ -290,7 +331,9 @@ app.addEventListener('pointerout',e=>{if(e.target.closest('.hit')&&e.pointerType
 app.addEventListener('click',e=>{
   const b=e.target.closest('.hit'); if(b){showTip(b);return}
   const a=e.target.closest('[data-a]'); if(!a){hideTip();return}
-  if(a.dataset.a==='range'){S.range=a.dataset.v;S.showAll=false;ls.set('veg.dash.range',S.range);tipEl=null;load()}
+  if(a.dataset.a==='range'){S.range=a.dataset.v;S.offset=0;S.showAll=false;ls.set('veg.dash.range',S.range);tipEl=null;load()}
+  if(a.dataset.a==='prev'){S.offset--;S.showAll=false;tipEl=null;load()}
+  if(a.dataset.a==='next'&&S.offset<0){S.offset++;S.showAll=false;tipEl=null;load()}
   if(a.dataset.a==='refresh'){tipEl=null;load()}
   if(a.dataset.a==='toggleAll'){S.showAll=!S.showAll;tipEl=null;render()}
 });
