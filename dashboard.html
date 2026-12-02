@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2F7A45">
+<title>דשבורד קופת הירקות</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Secular+One&display=swap">
+<style>
+:root{
+  --desk:#E6EAE2; --paper:#F4F6F1; --card:#FFFFFF; --ink:#1C261E; --ink-2:#5A665C; --ink-3:#8C968D;
+  --line:#DCE2D7; --grid:#EDF0EA; --leaf:#2F7A45; --leaf-ink:#FFFFFF; --leaf-soft:#E2EFE3;
+  --up:#2F7A45; --down:#B0304D;
+  --c1:#2F7A45; --c2:#C98A1B;
+  --display:'Secular One','Assistant',system-ui,sans-serif; --body:'Assistant',system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root{
+  --desk:#0B0F0B; --paper:#121812; --card:#1A221B; --ink:#E7ECE5; --ink-2:#A5B0A6; --ink-3:#727E73;
+  --line:#2B362C; --grid:#222B23; --leaf:#5CBB79; --leaf-ink:#0D1A10; --leaf-soft:#1C3323;
+  --up:#5CBB79; --down:#F07B94;
+  --c1:#45A86A; --c2:#C77A12; color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;
+  padding:env(safe-area-inset-top,0px) max(14px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px))}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible{outline:2px solid var(--leaf);outline-offset:2px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.wrap{max-width:960px;margin:0 auto}
+.top{display:flex;align-items:center;gap:10px;padding:18px 2px 10px}
+.ttl{font-family:var(--display);font-size:24px;line-height:1.2}
+.sub{color:var(--ink-2);font-size:14px}
+.ibtn{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink-2);display:grid;place-items:center;flex:none}
+.ibtn.spin svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(-360deg)}}
+@media (prefers-reduced-motion:reduce){.ibtn.spin svg{animation:none}}
+.chips{display:flex;gap:8px;flex-wrap:wrap;padding:0 2px 14px}
+.chip{padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-weight:600}
+.chip.on{border-color:var(--leaf);background:var(--leaf-soft);color:var(--leaf)}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+@media (min-width:760px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;min-width:0}
+.kpi .k{font-size:13px;color:var(--ink-2)}
+.kpi .v{font-family:var(--display);font-size:26px;line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kpi .v.small{font-size:20px}
+.kpi .d{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}
+.kpi .d.up{color:var(--up)} .kpi .d.down{color:var(--down)} .kpi .d.flat{color:var(--ink-3);font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media (min-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card.wide{grid-column:1/-1}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;position:relative;min-width:0}
+.card h2{font-size:16px;margin:0 0 2px;font-weight:700}
+.card .note{font-size:13px;color:var(--ink-2);margin:0 0 10px}
+.empty{color:var(--ink-2);text-align:center;padding:24px 8px;font-size:14px}
+
+/* vertical bars */
+.vchart{position:relative;height:190px;display:flex;align-items:flex-end;gap:2px;padding:0 0 22px 44px;margin-top:6px}
+.vchart .gl{position:absolute;left:0;right:0;border-top:1px solid var(--grid);font-size:11px;color:var(--ink-3);pointer-events:none}
+.vchart .gl span{position:absolute;left:0;top:-14px;font-variant-numeric:tabular-nums}
+.vchart .col{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative;z-index:1}
+.vchart .bar{width:72%;max-width:38px;background:var(--c1);border-radius:4px 4px 0 0;min-height:0}
+.vchart .col.zero .bar{background:transparent}
+.vchart .xl{position:absolute;bottom:-20px;font-size:11px;color:var(--ink-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.vchart .col:hover .bar,.vchart .col.act .bar{filter:brightness(1.12)}
+.vchart .col .hit{position:absolute;inset:0;background:transparent;border:0;padding:0}
+
+/* horizontal bars */
+.hlist{display:grid;gap:8px}
+.hrow{display:grid;grid-template-columns:minmax(0,7.5rem) minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px}
+.hrow .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.hrow .track{height:14px;position:relative}
+.hrow .fill{height:100%;background:var(--c1);border-radius:4px 0 0 4px;min-width:2px}
+.hrow .val{font-variant-numeric:tabular-nums;color:var(--ink-2);white-space:nowrap;font-size:13px}
+.hrow .val b{color:var(--ink);font-weight:700}
+.more{margin-top:10px;background:none;border:0;color:var(--leaf);font-weight:700;padding:4px 0}
+
+/* split */
+.split{display:flex;height:22px;gap:2px;margin:6px 0 12px}
+.split div{border-radius:4px;min-width:3px}
+.legend{display:grid;gap:8px}
+.lrow{display:flex;align-items:center;gap:8px;font-size:14px}
+.sw{width:12px;height:12px;border-radius:3px;flex:none}
+.lrow .lv{margin-inline-start:auto;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.lrow .lv b{color:var(--ink)}
+
+.tip{position:absolute;z-index:5;background:var(--ink);color:var(--paper);border-radius:10px;padding:6px 10px;font-size:13px;line-height:1.35;pointer-events:none;white-space:nowrap;transform:translate(50%,-100%);opacity:0;transition:opacity .12s}
+.tip.show{opacity:1}
+.tip b{font-variant-numeric:tabular-nums}
+
+.login{max-width:320px;margin:12vh auto 0;text-align:center}
+.login .mark{width:64px;height:64px;border-radius:50%;background:var(--leaf-soft);color:var(--leaf);display:grid;place-items:center;margin:0 auto 10px}
+.login input{width:100%;height:54px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);text-align:center;font-size:26px;letter-spacing:.4em;margin:16px 0 8px;direction:ltr}
+.login button{width:100%;height:54px;border:0;border-radius:16px;background:var(--leaf);color:var(--leaf-ink);font-weight:700;font-size:17px}
+.err{color:var(--down);font-size:14px;min-height:22px}
+.foot{color:var(--ink-3);font-size:12px;text-align:center;margin-top:16px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+const API_URL='https://script.google.com/macros/s/AKfycbxZ1thMjJqcD7nJfnxz5jv4JyktY-i26Y2Fh-EHCxcGpKMkjmpdWGQp9QkL6iev2uBw/exec';
+const ICON={sync:'<path d="M20 11a8 8 0 0 0-14.9-3M4 13a8 8 0 0 0 14.9 3"/><path d="M5 3v5h5M19 21v-5h-5"/>',
+  leaf:'<path d="M5 19C5 10 10 5 19 5c0 9-5 14-14 14zM5 19l7-7"/>',up:'<path d="M12 19V5M6 11l6-6 6 6"/>',down:'<path d="M12 5v14M6 13l6 6 6-6"/>'};
+const ic=(n,s)=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true" ${s?`style="width:${s}px;height:${s}px"`:''}>${ICON[n]}</svg>`;
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf0=new Intl.NumberFormat('he-IL',{maximumFractionDigits:0});
+const money=n=>nf0.format(Math.round(n))+'₪';
+const pad=n=>String(n).padStart(2,'0');
+const dayKey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const addDays=(key,n)=>{const [y,m,d]=key.split('-').map(Number);const x=new Date(y,m-1,d);x.setDate(x.getDate()+n);return dayKey(x)};
+const parseDay=key=>{const [y,m,d]=key.split('-').map(Number);return new Date(y,m-1,d)};
+const dm=key=>{const d=parseDay(key);return d.getDate()+'.'+(d.getMonth()+1)};
+const WD=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
+const WD_LONG=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+const UNITS={'ק״ג':['ק״ג','ק״ג'],'צרור':['צרור','צרורות'],'יחידה':['יחידה','יחידות'],'זוג':['זוג','זוגות'],'קופסה':['קופסה','קופסאות']};
+const qtyText=(q,u)=>{const r=Math.round(q*100)/100;const w=UNITS[u]||[u,u];return u==='ק״ג'?`${r} ק״ג`:`${r} ${r===1?w[0]:w[1]}`};
+
+function call(fn,...args){
+  return fetch(API_URL,{method:'POST',body:JSON.stringify({fn,args})})
+    .then(r=>{if(!r.ok) throw new Error('network '+r.status);return r.json()})
+    .then(j=>{if(!j.ok) throw new Error(j.error);return j.result});
+}
+const errText=e=>!navigator.onLine||/network|failed to fetch/i.test(String(e&&e.message))?'אין חיבור לאינטרנט':/\bPIN\b/.test(String(e&&e.message))?'הקוד לא נכון':String(e&&e.message||e);
+
+/* Same storage key as the app, so a phone already logged in to the app opens straight in. */
+let PIN=ls.get('veg.pin',null);
+const RANGES=[['today','היום',1],['7','7 ימים',7],['30','30 יום',30],['all','הכל',0]];
+let S={range:ls.get('veg.dash.range','7'),rows:null,loading:false,err:'',updated:null,showAll:false};
+const app=document.getElementById('app');
+
+function load(){
+  const r=RANGES.find(x=>x[0]===S.range)||RANGES[1], today=dayKey(new Date()), n=r[2];
+  // Fetch the period plus the one before it, for the comparison.
+  const from=n?addDays(today,-(2*n-1)):'';
+  S.loading=true; render();
+  call('getStats',PIN,from,today).then(d=>{S.rows=d.rows;S.err='';S.updated=new Date();S.loading=false;render()})
+    .catch(e=>{S.loading=false;if(/\bPIN\b/.test(String(e.message))){PIN=null;ls.del('veg.pin');S.err='הקוד השתנה. מקלידים את הקוד החדש'}else S.err=errText(e);render()});
+}
+
+/* ---------- numbers ---------- */
+function summarize(rows){
+  const orders=new Map(); let rev=0, pkRev=0;
+  rows.forEach(r=>{rev+=r[6];if(r[7])pkRev+=r[6];const k=r[0]+'#'+r[2];if(!orders.has(k))orders.set(k,{day:r[0],time:r[1],pk:r[7],total:0});orders.get(k).total+=r[6]});
+  const os=[...orders.values()];
+  return {rev,pkRev,orders:os,count:os.length,pkCount:os.filter(o=>o.pk).length};
+}
+function periods(){
+  const r=RANGES.find(x=>x[0]===S.range), today=dayKey(new Date()), n=r[2], rows=S.rows||[];
+  if(!n){const days=[...new Set(rows.map(x=>x[0]))].sort();return {cur:rows,prev:null,from:days[0]||today,to:today,n:0}}
+  const from=addDays(today,-(n-1)), pFrom=addDays(today,-(2*n-1)), pTo=addDays(today,-n);
+  return {cur:rows.filter(x=>x[0]>=from),prev:rows.filter(x=>x[0]>=pFrom&&x[0]<=pTo),from,to:today,n};
+}
+const delta=(c,p)=>{
+  if(p==null) return '';
+  if(!p) return c?'<div class="d flat">אין נתונים להשוואה</div>':'';
+  const ch=(c-p)/p*100, r=Math.round(ch);
+  if(!r) return '<div class="d flat">ללא שינוי מהתקופה הקודמת</div>';
+  return `<div class="d ${r>0?'up':'down'}">${ic(r>0?'up':'down',13)} ${Math.abs(r)}% מהתקופה הקודמת</div>`;
+};
+
+/* ---------- charts ---------- */
+const niceMax=v=>{if(v<=0)return 1;const p=Math.pow(10,Math.floor(Math.log10(v)));const m=v/p;return (m<=1?1:m<=2?2:m<=5?5:10)*p};
+function vbars(points,fmt){
+  // points: [{label, value, tip}]
+  if(!points.some(p=>p.value>0)) return '<div class="empty">אין מכירות בטווח הזה</div>';
+  const max=niceMax(Math.max(...points.map(p=>p.value)));
+  const every=Math.ceil(points.length/12);
+  const gl=[0.5,1].map(f=>`<div class="gl" style="bottom:calc(22px + ${f} * (100% - 22px))"><span>${fmt(max*f)}</span></div>`).join('');
+  return `<div class="vchart">${gl}${points.map((p,i)=>`<div class="col ${p.value?'':'zero'}">
+    <div class="bar" style="height:${p.value/max*100}%"></div>
+    ${i%every===0?`<div class="xl">${esc(p.label)}</div>`:''}
+    <button class="hit" data-tip="${esc(p.tip)}" aria-label="${esc(p.tip.replace(/<[^>]+>/g,''))}"></button></div>`).join('')}</div>`;
+}
+
+function revenueChart(cur,P){
+  if(P.n===1){
+    const by={}; summarize(cur).orders.forEach(o=>{const h=+o.time.slice(0,2);by[h]=by[h]||{rev:0,n:0};by[h].rev+=o.total;by[h].n++});
+    const hs=Object.keys(by).map(Number); if(!hs.length) return {title:'הכנסות לפי שעה',body:vbars([],money)};
+    const pts=[];for(let h=Math.min(...hs);h<=Math.max(...hs);h++){const b=by[h]||{rev:0,n:0};pts.push({label:h+':00',value:b.rev,tip:`<b>${h}:00-${h+1}:00</b><br>${money(b.rev)} · ${b.n} מכירות`})}
+    return {title:'הכנסות לפי שעה',body:vbars(pts,money)};
+  }
+  const byDay={}; summarize(cur).orders.forEach(o=>{byDay[o.day]=byDay[o.day]||{rev:0,n:0};byDay[o.day].rev+=o.total;byDay[o.day].n++});
+  const days=[];for(let d=P.from;d<=P.to;d=addDays(d,1))days.push(d);
+  if(days.length>45){
+    // Long ranges read better by week (starting Sunday).
+    const wk={};days.forEach(d=>{const s=addDays(d,-parseDay(d).getDay());const b=byDay[d]||{rev:0,n:0};wk[s]=wk[s]||{rev:0,n:0};wk[s].rev+=b.rev;wk[s].n+=b.n});
+    const pts=Object.keys(wk).sort().map(s=>({label:dm(s),value:wk[s].rev,tip:`<b>שבוע מ-${dm(s)}</b><br>${money(wk[s].rev)} · ${wk[s].n} מכירות`}));
+    return {title:'הכנסות לפי שבוע',body:vbars(pts,money)};
+  }
+  const pts=days.map(d=>{const b=byDay[d]||{rev:0,n:0},wd=parseDay(d).getDay();return {label:days.length<=7?WD[wd]:dm(d),value:b.rev,tip:`<b>יום ${WD_LONG[wd]} ${dm(d)}</b><br>${money(b.rev)} · ${b.n} מכירות`}});
+  return {title:'הכנסות לפי יום',body:vbars(pts,money)};
+}
+
+function topProducts(cur){
+  const by={};cur.forEach(r=>{const k=r[3];by[k]=by[k]||{rev:0,qty:{}};by[k].rev+=r[6];by[k].qty[r[5]]=(by[k].qty[r[5]]||0)+r[4]});
+  const list=Object.keys(by).map(n=>({name:n,rev:by[n].rev,qty:Object.entries(by[n].qty).map(([u,q])=>qtyText(q,u)).join(' + ')})).sort((a,b)=>b.rev-a.rev);
+  if(!list.length) return '<div class="empty">אין מכירות בטווח הזה</div>';
+  const max=list[0].rev, shown=S.showAll?list:list.slice(0,10);
+  return `<div class="hlist">${shown.map(p=>`<div class="hrow"><span class="n" title="${esc(p.name)}">${esc(p.name)}</span>
+    <span class="track"><span class="fill" style="display:block;width:${Math.max(1,p.rev/max*100)}%"></span></span>
+    <span class="val"><b>${money(p.rev)}</b> · ${esc(p.qty)}</span></div>`).join('')}</div>
+    ${list.length>10?`<button class="more" data-a="toggleAll">${S.showAll?'להציג פחות':`להציג את כל ${list.length} הירקות`}</button>`:''}`;
+}
+
+function weekdays(cur,P){
+  const sums=Array(7).fill(0), cnt=Array(7).fill(0);
+  summarize(cur).orders.forEach(o=>{const w=parseDay(o.day).getDay();sums[w]+=o.total;cnt[w]++});
+  // Average per calendar day of that weekday in the range, so long ranges stay comparable.
+  const occ=Array(7).fill(0);for(let d=P.from;d<=P.to;d=addDays(d,1))occ[parseDay(d).getDay()]++;
+  const avg=sums.map((s,i)=>occ[i]?s/occ[i]:0);
+  const pts=avg.map((v,i)=>({label:WD[i],value:v,tip:`<b>יום ${WD_LONG[i]}</b><br>${occ[i]>1?'ממוצע ':''}${money(v)} · ${cnt[i]} מכירות${occ[i]>1?` ב-${occ[i]} ימים`:''}`}));
+  return vbars(pts,money);
+}
+function hours(cur){
+  const by={};summarize(cur).orders.forEach(o=>{const h=+o.time.slice(0,2);if(!isNaN(h))by[h]=(by[h]||0)+1});
+  const hs=Object.keys(by).map(Number); if(!hs.length) return vbars([],String);
+  const pts=[];for(let h=Math.min(...hs);h<=Math.max(...hs);h++)pts.push({label:String(h),value:by[h]||0,tip:`<b>${h}:00-${h+1}:00</b><br>${by[h]||0} מכירות`});
+  return vbars(pts,v=>nf0.format(v));
+}
+function split(sum){
+  if(!sum.rev) return '<div class="empty">אין מכירות בטווח הזה</div>';
+  const c=sum.rev-sum.pkRev, pc=Math.round(c/sum.rev*100), pp=100-pc;
+  return `<div class="split" role="img" aria-label="קופה ${pc}%, איסוף ${pp}%">
+    ${c?`<div style="flex:${c};background:var(--c1)"></div>`:''}${sum.pkRev?`<div style="flex:${sum.pkRev};background:var(--c2)"></div>`:''}</div>
+    <div class="legend">
+      <div class="lrow"><span class="sw" style="background:var(--c1)"></span>קופה בדוכן<span class="lv"><b>${money(c)}</b> · ${pc}% · ${sum.count-sum.pkCount} מכירות</span></div>
+      <div class="lrow"><span class="sw" style="background:var(--c2)"></span>הזמנות לאיסוף<span class="lv"><b>${money(sum.pkRev)}</b> · ${pp}% · ${sum.pkCount} מכירות</span></div>
+    </div>`;
+}
+
+/* ---------- page ---------- */
+function render(){
+  if(!PIN){
+    app.innerHTML=`<div class="login"><div class="mark">${ic('leaf',32)}</div><div class="ttl">דשבורד</div><div class="sub">מקלידים את קוד החנות</div>
+      <form id="lf"><input id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="קוד החנות"><div class="err" id="lerr">${esc(S.err)}</div><button>כניסה</button></form></div>`;
+    document.getElementById('lf').onsubmit=e=>{e.preventDefault();const v=document.getElementById('pin').value.trim();
+      if(!/^\d{4}$/.test(v)){document.getElementById('lerr').textContent='4 ספרות';return}
+      PIN=v;S.err='';call('getStats',PIN,dayKey(new Date()),dayKey(new Date())).then(()=>{ls.set('veg.pin',PIN);load()}).catch(e=>{PIN=null;S.err=errText(e);render()})};
+    setTimeout(()=>{const i=document.getElementById('pin');if(i)i.focus()},50);
+    return;
+  }
+  const head=`<div class="top"><div style="flex:1;min-width:0"><div class="ttl">דשבורד</div><div class="sub">${S.updated?`עודכן ${S.updated.getHours()}:${pad(S.updated.getMinutes())}`:'טוען…'}</div></div>
+    <button class="ibtn ${S.loading?'spin':''}" data-a="refresh" aria-label="רענון">${ic('sync')}</button></div>
+    <div class="chips" role="tablist">${RANGES.map(r=>`<button class="chip ${S.range===r[0]?'on':''}" data-a="range" data-v="${r[0]}" role="tab" aria-selected="${S.range===r[0]}">${r[1]}</button>`).join('')}</div>`;
+  if(S.err&&!S.rows){app.innerHTML=head+`<div class="card"><div class="empty">${esc(S.err)}</div></div>`;return}
+  if(!S.rows){app.innerHTML=head+`<div class="card"><div class="empty">טוען נתונים מהגיליון…</div></div>`;return}
+  const P=periods(), cur=summarize(P.cur), prev=P.prev?summarize(P.prev):null;
+  const top=topProducts(P.cur), firstTop=(()=>{const by={};P.cur.forEach(r=>{by[r[3]]=(by[r[3]]||0)+r[6]});const k=Object.keys(by).sort((a,b)=>by[b]-by[a])[0];return k})();
+  const rc=revenueChart(P.cur,P);
+  const span=P.n===1?'היום':P.n?`${dm(P.from)} עד ${dm(P.to)}`:`מ-${dm(P.from)}`;
+  app.innerHTML=head+`
+  <div class="kpis">
+    <div class="kpi"><div class="k">הכנסות · ${span}</div><div class="v">${money(cur.rev)}</div>${prev?delta(cur.rev,prev.rev):''}</div>
+    <div class="kpi"><div class="k">מכירות</div><div class="v">${nf0.format(cur.count)}</div>${prev?delta(cur.count,prev.count):''}</div>
+    <div class="kpi"><div class="k">ממוצע למכירה</div><div class="v">${cur.count?money(cur.rev/cur.count):'—'}</div>${prev&&prev.count&&cur.count?delta(cur.rev/cur.count,prev.rev/prev.count):''}</div>
+    <div class="kpi"><div class="k">הכי נמכר (בכסף)</div><div class="v small">${firstTop?esc(firstTop):'—'}</div></div>
+  </div>
+  <div class="grid">
+    <div class="card wide"><h2>${rc.title}</h2><p class="note">נוגעים בעמודה כדי לראות את הסכום.</p>${rc.body}</div>
+    <div class="card wide"><h2>מה נמכר הכי הרבה</h2><p class="note">מסודר לפי הכנסות. ליד כל ירק כמה יצא ממנו.</p>${top}</div>
+    <div class="card"><h2>ימים עמוסים</h2><p class="note">${P.n&&P.n<=7?'הכנסות בכל יום בשבוע':'ממוצע הכנסות ליום, לפי יום בשבוע'}</p>${weekdays(P.cur,P)}</div>
+    <div class="card"><h2>שעות עמוסות</h2><p class="note">מספר המכירות בכל שעה</p>${hours(P.cur)}</div>
+    <div class="card wide"><h2>קופה מול איסוף</h2><p class="note">מאיפה הגיעה ההכנסה</p>${split(cur)}</div>
+  </div>
+  <div class="foot">הנתונים חיים מהגיליון. השוואה מול ${P.n?`${P.n===1?'אתמול':`${P.n} הימים שלפני`}`:'—'}.</div>`;
+}
+
+/* tooltip: one floating label for every bar, works with hover and with a tap */
+let tipEl=null;
+function showTip(btn){
+  const card=btn.closest('.card'); if(!card) return;
+  if(!tipEl||!card.contains(tipEl)){tipEl=document.createElement('div');tipEl.className='tip';card.appendChild(tipEl)}
+  document.querySelectorAll('.col.act').forEach(c=>c.classList.remove('act')); btn.parentElement.classList.add('act');
+  tipEl.innerHTML=btn.dataset.tip;
+  const cr=card.getBoundingClientRect(), br=btn.parentElement.querySelector('.bar').getBoundingClientRect();
+  let x=br.left+br.width/2-cr.left, y=br.top-cr.top-6;
+  tipEl.style.left=x+'px'; tipEl.style.top=Math.max(34,y)+'px'; tipEl.classList.add('show');
+  // keep the label inside the card
+  const tr=tipEl.getBoundingClientRect();
+  if(tr.left<cr.left+4) tipEl.style.left=(x+(cr.left+4-tr.left))+'px';
+  if(tr.right>cr.right-4) tipEl.style.left=(x-(tr.right-cr.right+4))+'px';
+}
+function hideTip(){if(tipEl)tipEl.classList.remove('show');document.querySelectorAll('.col.act').forEach(c=>c.classList.remove('act'))}
+app.addEventListener('pointerover',e=>{const b=e.target.closest('.hit');if(b&&e.pointerType==='mouse')showTip(b)});
+app.addEventListener('pointerout',e=>{if(e.target.closest('.hit')&&e.pointerType==='mouse')hideTip()});
+app.addEventListener('click',e=>{
+  const b=e.target.closest('.hit'); if(b){showTip(b);return}
+  const a=e.target.closest('[data-a]'); if(!a){hideTip();return}
+  if(a.dataset.a==='range'){S.range=a.dataset.v;S.showAll=false;ls.set('veg.dash.range',S.range);tipEl=null;load()}
+  if(a.dataset.a==='refresh'){tipEl=null;load()}
+  if(a.dataset.a==='toggleAll'){S.showAll=!S.showAll;tipEl=null;render()}
+});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&PIN&&S.rows)load()});
+if(PIN) load(); else render();
+</script>
+</body>
+</html>
